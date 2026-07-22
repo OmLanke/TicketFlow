@@ -62,6 +62,9 @@ Event names describe facts about the world, not commands. A service publishes wh
 | `payment-service` | `ticketflow.payment.requested` |
 | `booking-service` | `ticketflow.seats.locked`, `ticketflow.seats.lock-failed`, `ticketflow.payment.processed` |
 | `notification-service` | `ticketflow.booking.confirmed`, `ticketflow.booking.failed`, `ticketflow.booking.cancelled`, `ticketflow.user.registered` |
+| `search-service` | `ticketflow.event.created`, `ticketflow.event.updated`, `ticketflow.event.deleted` |
+| `pricing-service` | `ticketflow.event.created`, `ticketflow.event.updated` |
+| `recommendation-service` | `ticketflow.booking.confirmed`, `ticketflow.search.performed`, `ticketflow.event.created` |
 
 ---
 
@@ -577,3 +580,105 @@ docker exec -it ticketflow-kafka-1 \
   --bootstrap-server localhost:9092 \
   --topic ticketflow.payment.requested
 ```
+
+---
+
+## C++ Service Topics
+
+### ticketflow.event.updated
+
+**Producer:** Event Service  
+**Consumers:** Search Service, Pricing Service, Recommendation Service  
+**Partitions:** 3  
+**Partition key:** `eventId`  
+**Retention:** 7 days
+
+Same payload schema as `ticketflow.event.created` with all fields.
+
+---
+
+### ticketflow.event.deleted
+
+**Producer:** Event Service  
+**Consumers:** Search Service, Recommendation Service  
+**Partitions:** 3  
+**Partition key:** `eventId`  
+**Retention:** 7 days
+
+#### Payload Schema
+
+```json
+{
+  "eventId": "string",
+  "eventType": "event.deleted",
+  "occurredAt": "ISO-8601 datetime",
+  "payload": {
+    "eventId": "string — the event that was deleted"
+  }
+}
+```
+
+---
+
+### ticketflow.search.performed
+
+**Producer:** Search Service  
+**Consumers:** Recommendation Service  
+**Partitions:** 3  
+**Partition key:** `userId`  
+**Retention:** 7 days
+
+#### Payload Schema
+
+```json
+{
+  "eventId": "string",
+  "eventType": "search.performed",
+  "occurredAt": "ISO-8601 datetime",
+  "payload": {
+    "userId": "string — searching user, may be anonymous",
+    "query": "string — raw search query",
+    "resultCount": "integer — number of results returned",
+    "topResultIds": ["string — event IDs from top results"],
+    "searchDurationMs": "integer"
+  }
+}
+```
+
+---
+
+### ticketflow.pricing.calculated
+
+**Producer:** Pricing Service  
+**Consumers:** — (analytics)  
+**Partitions:** 3  
+**Partition key:** `pricingId`  
+**Retention:** 7 days
+
+#### Payload Schema
+
+```json
+{
+  "eventId": "string",
+  "eventType": "pricing.calculated",
+  "occurredAt": "ISO-8601 datetime",
+  "payload": {
+    "eventId": "string",
+    "seatIds": ["string"],
+    "basePrice": "number",
+    "dynamicAdjustment": "number",
+    "finalPrice": "number",
+    "ruleId": "string — pricing rule applied",
+    "calculatedAt": "ISO-8601 datetime"
+  }
+}
+```
+
+---
+
+### C++ Service DLTs
+
+| DLT Topic | Source Topic | Retention |
+|---|---|---|
+| `ticketflow.search.performed.DLT` | `ticketflow.search.performed` | 30 days |
+| `ticketflow.pricing.calculated.DLT` | `ticketflow.pricing.calculated` | 30 days |

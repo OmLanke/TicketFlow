@@ -191,6 +191,23 @@ export function EventPage() {
   const [phase, setPhase] = useState<BookingPhase>('idle')
   const [error, setError] = useState<string | null>(null)
 
+  const refreshSeats = async () => {
+    if (!id) return
+    try {
+      const seatData = await inventoryApi.getSeats(id)
+      setSeats((_prev) => {
+        // Auto-deselect any seats that are no longer AVAILABLE
+        const nowUnavailable = new Set(
+          seatData.seats.filter((s) => s.status !== 'AVAILABLE').map((s) => s.id)
+        )
+        setSelected((sel) => sel.filter((sid) => !nowUnavailable.has(sid)))
+        return seatData.seats
+      })
+    } catch {
+      // Ignore background refresh errors silently
+    }
+  }
+
   useEffect(() => {
     if (!id) return
     const load = async () => {
@@ -209,6 +226,21 @@ export function EventPage() {
     }
     load().catch(() => setError('Unexpected error while loading event.'))
   }, [id])
+
+  // Poll seat availability every 5 seconds so LOCKED seats from other users
+  // are reflected without a manual page refresh.
+  useEffect(() => {
+    if (!id) return
+    const interval = setInterval(() => {
+      // Don't refresh during an active booking flow — the seats are intentionally
+      // locked at that point and we don't want to deselect mid-flow.
+      if (phase === 'idle') {
+        refreshSeats()
+      }
+    }, 5000)
+    return () => clearInterval(interval)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, phase])
 
   const availableSeats = useMemo(
     () => seats.filter((s) => s.status === 'AVAILABLE'),
@@ -244,6 +276,25 @@ export function EventPage() {
     setPhase('submitting')
     setError(null)
     try {
+      // Re-fetch latest seat state right before submitting to catch any seats
+      // that were locked by another user since the page loaded.
+      const freshSeatData = await inventoryApi.getSeats(id)
+      const freshSeats = freshSeatData.seats
+      setSeats(freshSeats)
+
+      const takenSeats = freshSeats.filter(
+        (s) => selected.includes(s.id) && s.status !== 'AVAILABLE'
+      )
+      if (takenSeats.length > 0) {
+        const takenLabels = takenSeats.map((s) => `${s.row}${s.seatNumber}`).join(', ')
+        setSelected((sel) => sel.filter((sid) => !takenSeats.some((t) => t.id === sid)))
+        setPhase('idle')
+        setError(
+          `Seat${takenSeats.length > 1 ? 's' : ''} ${takenLabels} ${takenSeats.length > 1 ? 'are' : 'is'} no longer available — another user is completing payment. Please select different seats.`
+        )
+        return
+      }
+
       const { id: bookingId } = await bookingsApi.create({
         eventId: id,
         eventName: event.name,

@@ -459,3 +459,17 @@ docker compose down -v
 docker builder prune -f
 make dev
 ```
+
+---
+
+## Gotchas & Non-Obvious Facts
+
+- **JWT is decoded, not verified at the gateway.** The gateway uses `jose` `decodeJwt()` — no signature verification. It injects `x-user-id`, `x-user-email`, `x-user-role` headers. Downstream services trust these headers unconditionally. `JWT_SECRET` is only consumed by `user-service` and `booking-service`.
+- **Payment is mocked.** `PAYMENT_SUCCESS_RATE=0.95` controls success probability. Set to `1.0` for deterministic success. Razorpay integration is configured but falls back to mock when no API keys are provided.
+- **Kafka external port is 9093, not 9092.** `localhost:9093` from the host; `kafka:9092` inside Docker.
+- **Redis has no password in dev.** The dev compose file omits `--requirepass`. Prod uses `redis://:${REDIS_PASSWORD}@redis:6379`.
+- **Inventory DB migration is explicit.** First local run outside Docker: `bun src/db/migrate.ts` from `services/inventory-service/`.
+- **`JWT_EXPIRATION` is in milliseconds.** `604800000` = 7 days. The `.env.example` mentions `JWT_EXPIRY_HOURS` but only `JWT_EXPIRATION` (ms) is consumed.
+- **`make dev-clean` deletes all volumes.** Data is lost. Requires re-running `make seed`.
+- **No CI pipeline.** No `.github/` directory. No pre-commit hooks.
+- **Production compose is `docker-compose.yml`.** Not `docker-compose.prod.yml`.

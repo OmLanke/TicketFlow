@@ -20,7 +20,7 @@
 
 ## System Overview
 
-TicketFlow is composed of eight independently deployable services that communicate via two channels:
+TicketFlow is composed of eleven independently deployable services that communicate via two channels:
 
 - **Synchronous HTTP** — used only from the API Gateway to individual services for direct client requests (reads, user management). The gateway is the single entry point; no service calls another service over HTTP.
 - **Asynchronous Kafka** — used for all inter-service coordination, including the booking saga, notifications, and inventory management.
@@ -70,14 +70,17 @@ Every Kafka consumer is designed to process the same message multiple times with
 ## Service Responsibilities
 
 | Service | Runtime | Owns | Produces | Consumes |
-|---|---|---|---|---|
+|---|---|---|---|---|---|
 | API Gateway | Bun + Elysia | — | — | — |
 | User Service | Spring Boot 3 | `users` table | `user.registered` | — |
-| Event Service | FastAPI | `events`, `venues` collections | `event.created` | — |
-| Booking Service | Spring Boot 3 | `bookings` table | `booking.initiated`, `payment.requested`, `booking.confirmed`, `booking.failed`, `seats.confirm`, `seats.release` | `seats.locked`, `seats.lock-failed`, `payment.processed` |
+| Event Service | FastAPI | `events`, `venues` collections | `event.created`, `event.updated`, `event.deleted` | — |
+| Booking Service | Spring Boot 3 | `bookings` table | `booking.initiated`, `payment.requested`, `booking.confirmed`, `booking.failed`, `seats.confirm`, `seats.release`, `booking.cancelled` | `seats.locked`, `seats.lock-failed`, `payment.processed` |
 | Inventory Service | Bun + Elysia | `seats` table, Redis keys | `seats.locked`, `seats.lock-failed` | `booking.initiated`, `seats.confirm`, `seats.release`, `booking.cancelled` |
 | Payment Service | FastAPI | `payments` collection | `payment.processed` | `payment.requested` |
 | Notification Service | FastAPI | `notifications` collection | — | `booking.confirmed`, `booking.failed`, `booking.cancelled`, `user.registered` |
+| Search Service | C++23 / Drogon | `ticketflow_search` DB | `search.performed` | `event.created`, `event.updated`, `event.deleted` |
+| Pricing Service | C++23 / Drogon | `ticketflow_pricing` DB | `pricing.calculated` | `event.created`, `event.updated` |
+| Recommendation Service | C++23 / Drogon | `ticketflow_recommendations` DB | — | `booking.confirmed`, `search.performed`, `event.created` |
 
 ---
 
@@ -96,13 +99,16 @@ All HTTP communication is internal to the Docker/Kubernetes network except the g
 Gateway routing rules:
 
 | Path Prefix | Target Service |
-|---|---|
+|---|---|---|
 | `/api/users/*` | `user-service:3001` |
 | `/api/events/*` | `event-service:3002` |
 | `/api/bookings/*` | `booking-service:3003` |
 | `/api/inventory/*` | `inventory-service:3004` |
 | `/api/payments/*` | `payment-service:3005` |
 | `/api/notifications/*` | `notification-service:3006` |
+| `/api/search/*` | `search-service:3007` |
+| `/api/pricing/*` | `pricing-service:3008` |
+| `/api/recommendations/*` | `recommendation-service:3009` |
 
 ### Asynchronous (Kafka)
 
@@ -159,6 +165,9 @@ An orchestrator is a single service that tells every other service what to do ne
 | Event Service | MongoDB | Events have flexible, nested schemas (seat maps, metadata, ticket tiers). Document model fits naturally; no relations needed. |
 | Payment Service | MongoDB | Payment records are append-only and schema-flexible (different payment provider response shapes). |
 | Notification Service | MongoDB | Notification logs are append-only documents. Query patterns are simple (find recent by user). |
+| Search Service | PostgreSQL | Relational schema for search index data (inverted index, document vectors). CQRS read model built from Kafka. |
+| Pricing Service | PostgreSQL | Pricing rules and formulas stored relationally. Deterministic queries for dynamic price calculation. |
+| Recommendation Service | PostgreSQL | Interaction matrices and similarity scores stored relationally. Batch-computed projections. |
 
 ---
 
