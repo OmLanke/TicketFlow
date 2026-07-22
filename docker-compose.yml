@@ -116,6 +116,7 @@ services:
     build:
       context: ./gateway
       dockerfile: Dockerfile
+    image: ticketflow/gateway:latest
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -135,6 +136,9 @@ services:
       - inventory-service
       - payment-service
       - notification-service
+      - search-service
+      - pricing-service
+      - recommendation-service
     networks:
       - ticketflow-net
     healthcheck:
@@ -147,6 +151,7 @@ services:
     build:
       context: ./services/user-service
       dockerfile: Dockerfile
+    image: ticketflow/user-service:latest
     restart: unless-stopped
     environment:
       PORT: 3001
@@ -167,6 +172,7 @@ services:
     build:
       context: ./services/event-service
       dockerfile: Dockerfile
+    image: ticketflow/event-service:latest
     restart: unless-stopped
     environment:
       PORT: 3002
@@ -185,6 +191,7 @@ services:
     build:
       context: ./services/booking-service
       dockerfile: Dockerfile
+    image: ticketflow/booking-service:latest
     restart: unless-stopped
     environment:
       PORT: 3003
@@ -204,6 +211,7 @@ services:
     build:
       context: ./services/inventory-service
       dockerfile: Dockerfile
+    image: ticketflow/inventory-service:latest
     restart: unless-stopped
     environment:
       PORT: 3004
@@ -224,6 +232,7 @@ services:
     build:
       context: ./services/payment-service
       dockerfile: Dockerfile
+    image: ticketflow/payment-service:latest
     restart: unless-stopped
     environment:
       PORT: 3005
@@ -241,10 +250,84 @@ services:
     networks:
       - ticketflow-net
 
+  # ─────────────────────────────────────────────
+  # C++ SERVICES (C++23/Drogon, PostgreSQL)
+  # ─────────────────────────────────────────────
+
+  search-service:
+    build:
+      context: ./services/search-service
+      dockerfile: Dockerfile
+    image: ticketflow/search-service:latest
+    restart: unless-stopped
+    environment:
+      PORT: 3007
+      DB_CONNECTION_STRING: postgresql://${DB_USERNAME}:${DB_PASSWORD}@postgres:5432/ticketflow_search
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ticketflow-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:3007/health')\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  pricing-service:
+    build:
+      context: ./services/pricing-service
+      dockerfile: Dockerfile
+    image: ticketflow/pricing-service:latest
+    restart: unless-stopped
+    environment:
+      PORT: 3008
+      DB_CONNECTION_STRING: postgresql://${DB_USERNAME}:${DB_PASSWORD}@postgres:5432/ticketflow_pricing
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ticketflow-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:3008/health')\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  recommendation-service:
+    build:
+      context: ./services/recommendation-service
+      dockerfile: Dockerfile
+    image: ticketflow/recommendation-service:latest
+    restart: unless-stopped
+    environment:
+      PORT: 3009
+      DB_CONNECTION_STRING: postgresql://${DB_USERNAME}:${DB_PASSWORD}@postgres:5432/ticketflow_recommendations
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ticketflow-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:3009/health')\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
   notification-service:
     build:
       context: ./services/notification-service
       dockerfile: Dockerfile
+    image: ticketflow/notification-service:latest
     restart: unless-stopped
     environment:
       PORT: 3006
@@ -268,6 +351,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    image: ticketflow/frontend:latest
     restart: unless-stopped
     ports:
       - "80:80"

@@ -43,3 +43,128 @@ spec:
         topic: ticketflow.booking.confirmed
         lagThreshold: "10"
         activationLagThreshold: "2"
+
+---
+# ScaledObject for search-service — scales based on Kafka consumer lag
+# on the ticketflow.event.created, ticketflow.event.updated, ticketflow.event.deleted topics
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: search-service-scaler
+  namespace: ticketflow
+spec:
+  scaleTargetRef:
+    name: search-service
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  cooldownPeriod: 30
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: search-service
+        topic: ticketflow.event.created
+        lagThreshold: "5"
+        activationLagThreshold: "1"
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: search-service
+        topic: ticketflow.event.updated
+        lagThreshold: "5"
+        activationLagThreshold: "1"
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: search-service
+        topic: ticketflow.event.deleted
+        lagThreshold: "5"
+        activationLagThreshold: "1"
+
+---
+# ScaledObject for pricing-service — scales based on Kafka consumer lag
+# on the ticketflow.booking.initiated, ticketflow.booking.cancelled, ticketflow.payment.processed, ticketflow.event.updated topics
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: pricing-service-scaler
+  namespace: ticketflow
+spec:
+  scaleTargetRef:
+    name: pricing-service
+  minReplicaCount: 1
+  maxReplicaCount: 20
+  cooldownPeriod: 30
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: pricing-service
+        topic: ticketflow.booking.initiated
+        lagThreshold: "5"
+        activationLagThreshold: "1"
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: pricing-service
+        topic: ticketflow.booking.cancelled
+        lagThreshold: "5"
+        activationLagThreshold: "1"
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: pricing-service
+        topic: ticketflow.payment.processed
+        lagThreshold: "5"
+        activationLagThreshold: "1"
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: pricing-service
+        topic: ticketflow.event.updated
+        lagThreshold: "5"
+        activationLagThreshold: "1"
+
+---
+# ScaledObject for recommendation-service — scales based on Kafka consumer lag
+# on the ticketflow.booking.confirmed, ticketflow.search.performed, ticketflow.user.registered, ticketflow.event.created topics
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: recommendation-service-scaler
+  namespace: ticketflow
+spec:
+  scaleTargetRef:
+    name: recommendation-service
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  cooldownPeriod: 60
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: recommendation-service
+        topic: ticketflow.booking.confirmed
+        lagThreshold: "10"
+        activationLagThreshold: "2"
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: recommendation-service
+        topic: ticketflow.search.performed
+        lagThreshold: "10"
+        activationLagThreshold: "2"
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: recommendation-service
+        topic: ticketflow.user.registered
+        lagThreshold: "10"
+        activationLagThreshold: "2"
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: recommendation-service
+        topic: ticketflow.event.created
+        lagThreshold: "10"
+        activationLagThreshold: "2"

@@ -1,0 +1,6 @@
+set(TEST_SOURCES main.cpp PricingFormulaTest.cpp)
+add_executable(pricing_service_tests ${TEST_SOURCES})
+target_link_libraries(pricing_service_tests PRIVATE pricing_service_lib GTest::gtest GTest::gtest_main)
+target_include_directories(pricing_service_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+include(GoogleTest)
+gtest_discover_tests(pricing_service_tests)

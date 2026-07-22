@@ -103,6 +103,15 @@ logs-payment: ## Follow payment-service logs
 logs-notification: ## Follow notification-service logs
 	$(COMPOSE_DEV) logs -f --tail=100 notification-service
 
+logs-search: ## Follow search-service logs
+	$(COMPOSE_DEV) logs -f --tail=100 search-service
+
+logs-pricing: ## Follow pricing-service logs
+	$(COMPOSE_DEV) logs -f --tail=100 pricing-service
+
+logs-recommendation: ## Follow recommendation-service logs
+	$(COMPOSE_DEV) logs -f --tail=100 recommendation-service
+
 # ─────────────────────────────────────────────
 # HEALTH CHECKS
 # ─────────────────────────────────────────────
@@ -119,6 +128,9 @@ health-individual: ## Check each service health individually
 	@echo "Inventory Service:" && curl -sf http://localhost:3004/health | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('status','unknown'))" 2>/dev/null || echo "DOWN"
 	@echo "Payment Service:  " && curl -sf http://localhost:3005/health | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('status','unknown'))" 2>/dev/null || echo "DOWN"
 	@echo "Notification:     " && curl -sf http://localhost:3006/health | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('status','unknown'))" 2>/dev/null || echo "DOWN"
+	@echo "Search:           " && curl -sf http://localhost:3007/health | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('status','unknown'))" 2>/dev/null || echo "DOWN"
+	@echo "Pricing:          " && curl -sf http://localhost:3008/health | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('status','unknown'))" 2>/dev/null || echo "DOWN"
+	@echo "Recommendation:   " && curl -sf http://localhost:3009/health | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('status','unknown'))" 2>/dev/null || echo "DOWN"
 
 # ─────────────────────────────────────────────
 # DATABASE & SEED
@@ -203,6 +215,9 @@ k8s-services: ## Deploy all application services to Kubernetes
 	kubectl apply -f k8s/configmaps/ -n $(K8S_NAMESPACE)
 	kubectl apply -f k8s/secrets/ -n $(K8S_NAMESPACE)
 	kubectl apply -f k8s/apps/ -n $(K8S_NAMESPACE) --recursive
+	@for svc in gateway user-service event-service booking-service inventory-service payment-service notification-service search-service pricing-service recommendation-service frontend; do \
+		kubectl rollout restart deployment/$$svc -n $(K8S_NAMESPACE) 2>/dev/null || true; \
+	done
 
 k8s-keda: ## Deploy KEDA ScaledObjects (removes conflicting HPAs first)
 	kubectl delete hpa payment-service notification-service -n $(K8S_NAMESPACE) --ignore-not-found
@@ -211,7 +226,21 @@ k8s-keda: ## Deploy KEDA ScaledObjects (removes conflicting HPAs first)
 k8s-ingress: ## Deploy ingress
 	kubectl apply -f k8s/ingress/ -n $(K8S_NAMESPACE) --recursive
 
-k8s-apply: k8s-namespace k8s-infra k8s-monitoring k8s-services k8s-keda k8s-ingress ## Deploy everything to Kubernetes
+k8s-port-forward: ## Forward gateway→3000 and frontend→5173 to localhost (runs in background)
+	@echo "Starting port-forwards (gateway:3000, frontend:5173)..."
+	@pkill -f "kubectl port-forward.*gateway" 2>/dev/null || true
+	@pkill -f "kubectl port-forward.*frontend" 2>/dev/null || true
+	@kubectl wait --for=condition=available deployment/gateway -n $(K8S_NAMESPACE) --timeout=120s
+	@kubectl wait --for=condition=available deployment/frontend -n $(K8S_NAMESPACE) --timeout=120s
+	@kubectl port-forward svc/gateway 3000:3000 -n $(K8S_NAMESPACE) > /tmp/pf-gateway.log 2>&1 &
+	@kubectl port-forward svc/frontend 5173:80 -n $(K8S_NAMESPACE) > /tmp/pf-frontend.log 2>&1 &
+	@echo "  Gateway:  http://localhost:3000"
+	@echo "  Frontend: http://localhost:5173"
+
+k8s-build: ## Build all app images into OrbStack's Docker context (where k8s can access them)
+	DOCKER_CONTEXT=orbstack $(COMPOSE_PROD) build
+
+k8s-apply: k8s-build k8s-namespace k8s-infra k8s-monitoring k8s-services k8s-keda k8s-ingress k8s-port-forward ## Build images + deploy everything to Kubernetes
 
 k8s-delete: ## Delete all Kubernetes resources
 	kubectl delete namespace $(K8S_NAMESPACE) --ignore-not-found

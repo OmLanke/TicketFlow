@@ -203,6 +203,66 @@ export const createApp = () => {
       const url = new URL(request.url);
       const targetUrl = `${config.services.notification}${url.pathname}${url.search}`;
       return proxyRequest(targetUrl, request, getAuthHeaders(request));
+    })
+
+    // Search Service routes
+    .all("/api/search", async ({ request }) => {
+      const ip = getIp(request);
+      if (!checkRateLimit(ip, config.rateLimit.maxRequests, config.rateLimit.windowMs)) {
+        return rateLimitedError();
+      }
+      const url = new URL(request.url);
+      const targetUrl = `${config.services.search}${url.pathname}${url.search}`;
+      return proxyRequest(targetUrl, request, getAuthHeaders(request));
+    })
+    .all("/api/search/*", async ({ request }) => {
+      const ip = getIp(request);
+      if (!checkRateLimit(ip, config.rateLimit.maxRequests, config.rateLimit.windowMs)) {
+        return rateLimitedError();
+      }
+      const url = new URL(request.url);
+      const targetUrl = `${config.services.search}${url.pathname}${url.search}`;
+      return proxyRequest(targetUrl, request, getAuthHeaders(request));
+    })
+
+    // Pricing Service routes
+    .all("/api/pricing", async ({ request }) => {
+      const ip = getIp(request);
+      if (!checkRateLimit(ip, config.rateLimit.maxRequests, config.rateLimit.windowMs)) {
+        return rateLimitedError();
+      }
+      const url = new URL(request.url);
+      const targetUrl = `${config.services.pricing}${url.pathname}${url.search}`;
+      return proxyRequest(targetUrl, request, getAuthHeaders(request));
+    })
+    .all("/api/pricing/*", async ({ request }) => {
+      const ip = getIp(request);
+      if (!checkRateLimit(ip, config.rateLimit.maxRequests, config.rateLimit.windowMs)) {
+        return rateLimitedError();
+      }
+      const url = new URL(request.url);
+      const targetUrl = `${config.services.pricing}${url.pathname}${url.search}`;
+      return proxyRequest(targetUrl, request, getAuthHeaders(request));
+    })
+
+    // Recommendation Service routes
+    .all("/api/recommendations", async ({ request }) => {
+      const ip = getIp(request);
+      if (!checkRateLimit(ip, config.rateLimit.maxRequests, config.rateLimit.windowMs)) {
+        return rateLimitedError();
+      }
+      const url = new URL(request.url);
+      const targetUrl = `${config.services.recommendation}${url.pathname}${url.search}`;
+      return proxyRequest(targetUrl, request, getAuthHeaders(request));
+    })
+    .all("/api/recommendations/*", async ({ request }) => {
+      const ip = getIp(request);
+      if (!checkRateLimit(ip, config.rateLimit.maxRequests, config.rateLimit.windowMs)) {
+        return rateLimitedError();
+      }
+      const url = new URL(request.url);
+      const targetUrl = `${config.services.recommendation}${url.pathname}${url.search}`;
+      return proxyRequest(targetUrl, request, getAuthHeaders(request));
     });
 
   return app;

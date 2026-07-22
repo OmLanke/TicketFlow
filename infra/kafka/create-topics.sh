@@ -22,6 +22,10 @@ KAFKA_TOPICS=(
   "ticketflow.booking.confirmed"
   "ticketflow.booking.failed"
   "ticketflow.booking.cancelled"
+  "ticketflow.event.updated"
+  "ticketflow.event.deleted"
+  "ticketflow.search.performed"
+  "ticketflow.pricing.calculated"
 )
 
 # Dead-letter topics (DLT) for consumer retry failures
@@ -30,6 +34,8 @@ DLT_TOPICS=(
   "ticketflow.payment.requested.DLT"
   "ticketflow.booking.confirmed.DLT"
   "ticketflow.booking.failed.DLT"
+  "ticketflow.search.performed.DLT"
+  "ticketflow.pricing.calculated.DLT"
 )
 
 echo "Waiting for Kafka to be ready at ${KAFKA_BROKER}..."

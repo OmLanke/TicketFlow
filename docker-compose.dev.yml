@@ -201,6 +201,9 @@ services:
       - inventory-service
       - payment-service
       - notification-service
+      - search-service
+      - pricing-service
+      - recommendation-service
     networks:
       - ticketflow-net
     healthcheck:
@@ -329,6 +332,82 @@ services:
       - ticketflow-net
     healthcheck:
       test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:3005/health')\" || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+
+  # ─────────────────────────────────────────────
+  # C++ SERVICES (C++23/Drogon, PostgreSQL)
+  # ─────────────────────────────────────────────
+
+  search-service:
+    build:
+      context: ./services/search-service
+      dockerfile: Dockerfile
+    container_name: ticketflow-search-service
+    ports:
+      - "3007:3007"
+    environment:
+      PORT: 3007
+      DB_CONNECTION_STRING: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/ticketflow_search
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ticketflow-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:3007/health')\" || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+
+  pricing-service:
+    build:
+      context: ./services/pricing-service
+      dockerfile: Dockerfile
+    container_name: ticketflow-pricing-service
+    ports:
+      - "3008:3008"
+    environment:
+      PORT: 3008
+      DB_CONNECTION_STRING: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/ticketflow_pricing
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ticketflow-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:3008/health')\" || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+
+  recommendation-service:
+    build:
+      context: ./services/recommendation-service
+      dockerfile: Dockerfile
+    container_name: ticketflow-recommendation-service
+    ports:
+      - "3009:3009"
+    environment:
+      PORT: 3009
+      DB_CONNECTION_STRING: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/ticketflow_recommendations
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ticketflow-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:3009/health')\" || exit 1"]
       interval: 20s
       timeout: 10s
       retries: 5

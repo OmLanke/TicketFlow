@@ -8,6 +8,9 @@ export const config = {
     inventory: process.env.INVENTORY_SERVICE_URL || "http://inventory-service:3004",
     payment: process.env.PAYMENT_SERVICE_URL || "http://payment-service:3005",
     notification: process.env.NOTIFICATION_SERVICE_URL || "http://notification-service:3006",
+    search: process.env.SEARCH_SERVICE_URL || "http://search-service:3007",
+    pricing: process.env.PRICING_SERVICE_URL || "http://pricing-service:3008",
+    recommendation: process.env.RECOMMENDATION_SERVICE_URL || "http://recommendation-service:3009",
   },
   rateLimit: {
     windowMs: 60_000,

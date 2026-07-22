@@ -1,0 +1,6 @@
+set(TEST_SOURCES main.cpp SimilarityCalculatorTest.cpp HybridRankerTest.cpp)
+add_executable(recommendation_service_tests ${TEST_SOURCES})
+target_link_libraries(recommendation_service_tests PRIVATE recommendation_service_lib GTest::gtest GTest::gtest_main)
+target_include_directories(recommendation_service_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+include(GoogleTest)
+gtest_discover_tests(recommendation_service_tests)

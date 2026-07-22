@@ -1,0 +1,14 @@
+{
+  "name": "recommendation-service",
+  "version": "1.0.0",
+  "dependencies": [
+    "drogon",
+    "librdkafka",
+    "libpqxx",
+    "spdlog",
+    "nlohmann-json",
+    "gtest",
+    "prometheus-cpp",
+    "opentelemetry-cpp"
+  ]
+}
